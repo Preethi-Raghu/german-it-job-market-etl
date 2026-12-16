@@ -1,3 +1,4 @@
+from logger import logger
 from pathlib import Path
 import pandas as pd
 
@@ -11,6 +12,6 @@ if __name__ == "__main__":
 
     df = extract_data(csv_path)
 
-    print("Extraction successful!")
-    print("Dataset shape:", df.shape)
-    print(df.head())
+    logger.info("Extraction successful!")
+    logger.info("Dataset shape: %s", df.shape)
+    logger.info("First few rows:\n%s", df.head())

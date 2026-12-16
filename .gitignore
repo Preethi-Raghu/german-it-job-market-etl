@@ -1,19 +1,23 @@
 # Python cache
 __pycache__/
 *.pyc
+.pytest_cache/
 
 # Virtual environments
 .venv/
 venv/
 
-# Environment variables
+# Environment configuration
 .env
 .env.*
+!.env.example
+!.env.docker.example
 
-# Datasets
+# Datasets and generated data
 *.csv
 *.parquet
 *.pkl
+data/processed/
 
 # Logs
 logs/
@@ -21,3 +25,12 @@ logs/
 
 # Temporary files
 tempCodeRunnerFile*
+
+# Airflow generated files
+airflow/logs/
+airflow/*.db
+airflow/*.pid
+airflow/*passwords*.json*
+
+# IDE configuration
+.vscode/

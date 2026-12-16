@@ -1,4 +1,4 @@
-
+from logger import logger
 from pathlib import Path
 
 
@@ -18,7 +18,7 @@ def validate_job_ids(df):
             f"Found {missing_count} missing job IDs!"
         )
 
-    print("Job ID validation passed!")
+    logger.info("Job ID validation passed!")
 
 
 # Function 2: Validate required columns
@@ -38,7 +38,7 @@ def validate_required_columns(df):
             f"Found {missing_count} missing required values!"
         )
 
-    print("Required columns validation passed!")
+    logger.info("Required columns validation passed!")
 
 
 # Function 3: Validate blank values
@@ -57,7 +57,7 @@ def validate_blank_values(df):
                 f"Found {blank_count} blank values in {column}!"
             )
 
-    print("Blank value validation passed!")
+    logger.info("Blank value validation passed!")
 
 
 # Testing section

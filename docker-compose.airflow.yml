@@ -1,0 +1,103 @@
+x-airflow-common: &airflow-common
+  image: german-it-job-airflow:1.0
+
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: "postgresql+psycopg2://${AIRFLOW_POSTGRES_USER}:${AIRFLOW_POSTGRES_PASSWORD}@postgres:5432/${AIRFLOW_POSTGRES_DB}"
+
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__PARALLELISM: "1"
+    AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: "1"
+    AIRFLOW__CORE__MAX_ACTIVE_RUNS_PER_DAG: "1"
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: "http://airflow-api-server:8080/execution/"
+
+    AIRFLOW__DAG_PROCESSOR__PARSING_PROCESSES: "1"
+    AIRFLOW__API__WORKERS: "1"
+
+    DB_DRIVER: "ODBC Driver 18 for SQL Server"
+    DB_SERVER: "sqlserver,1433"
+    DB_NAME: "GermanITJobMarket"
+    DB_TRUSTED_CONNECTION: "no"
+    DB_USER: "sa"
+    DB_PASSWORD: ${MSSQL_SA_PASSWORD:?Password required}
+    DB_ENCRYPT: "yes"
+    DB_TRUST_SERVER_CERTIFICATE: "yes"
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?Fernet key required}
+    AIRFLOW__API__SECRET_KEY: ${AIRFLOW_API_SECRET_KEY:?API secret required}
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:?JWT secret required}
+
+
+  volumes:
+    - ./airflow/dags:/opt/airflow/dags:ro
+    - ./airflow/logs:/opt/airflow/logs
+    - ./airflow/plugins:/opt/airflow/plugins:ro
+    - ./src:/app/src:ro
+    - ./sql:/app/sql:ro
+    - ./german_jobs.csv:/app/german_jobs.csv:ro
+    - ./data/processed:/app/data/processed
+    - ./logs:/app/logs
+
+services:
+
+  postgres:
+    image: postgres:16
+
+    environment:
+      POSTGRES_USER: ${AIRFLOW_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${AIRFLOW_POSTGRES_PASSWORD}
+      POSTGRES_DB: ${AIRFLOW_POSTGRES_DB}
+
+    volumes:
+      - airflow_postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+    restart: unless-stopped
+
+  airflow-init:
+    <<: *airflow-common
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    command: ["airflow", "db", "migrate"]
+
+  airflow-api-server:
+    <<: *airflow-common
+
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+    command: ["airflow", "api-server"]
+
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  airflow-scheduler:
+    <<: *airflow-common
+
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+    command: ["airflow", "scheduler"]
+
+  airflow-dag-processor:
+    <<: *airflow-common
+
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+
+    command: ["airflow", "dag-processor"]
+
+volumes:
+  airflow_postgres_data:
